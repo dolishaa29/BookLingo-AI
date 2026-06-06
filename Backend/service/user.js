@@ -1,10 +1,11 @@
 let jwt=require("jsonwebtoken");
 let rec=require("../models/user");
-let bct=require("bcrypt");
+let bct=require("bcryptjs");
 
 
 exports.register=async(req,res)=>{
     try{
+        console.log(req.body);
         let email=req.body.email;
         let password=req.body.password;
         let name=req.body.name;

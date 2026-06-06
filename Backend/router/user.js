@@ -5,6 +5,6 @@ const { register, login, googleLogin } = require("../service/user");
 
 router.post("/register",register);
 router.post("/login",login);
-router.post("/googlelogin",googleLogin);
+router.post("/googleLogin",googleLogin);
 
 module.exports=router;
