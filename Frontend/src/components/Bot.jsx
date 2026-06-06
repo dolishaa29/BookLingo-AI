@@ -1,112 +1,95 @@
 import React, { useState } from "react";
 import axios from "axios";
+import { SarvamAIClient } from "sarvamai";
+
+const sarvam = new SarvamAIClient({
+  apiSubscriptionKey: import.meta.env.VITE_SARVAM_API_KEY,
+});
 
 const Bot = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [prompt, setPrompt] = useState("");
-  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState("");
+  const [chat, setChat] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const sendMessage = async () => {
-    if (!prompt.trim()) return;
+  const handleSend = async () => {
+    if (!text.trim()) return;
 
-    const userMessage = {
-      text: prompt,
-      sender: "user",
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
+    const userMsg = { text, role: "user" };
+    setChat((prev) => [...prev, userMsg]);
+    setText("");
     setLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:7000/chat", {
-        prompt,
-      });
-       console.log("API Response:", res.data.text);
-
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          text: res.data.text,
-          sender: "bot",
-        },
-      ]);
+      const res = await axios.post("http://localhost:1000/chat", 
+        { 
+            text 
+        });
+      setChat((prev) => [...prev, { text: res.data.text, role: "bot" }]);
     } 
-    catch (error) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          text: "Something went wrong",
-          sender: "bot",
-        },
-      ]);
+    catch (err) {
+      setChat((prev) => [...prev, { text: "Error getting response.", role: "bot" }]);
+    } 
+    finally {
+      setLoading(false);
     }
+  };
 
-    setPrompt("");
-    setLoading(false);
+
+  const handleVoice = async () => {
+    try {
+      const res = await sarvam.textToSpeech.convert({
+        model: "bulbul:v3",
+        text: text,
+        target_language_code: "en-IN",
+        speaker: "shubh",
+      });
+
+      const audioStr = res.audios?.[0];
+      if (audioStr) {
+        new Audio(`data:audio/wav;base64,${audioStr}`).play();
+      }
+    } catch (err) {
+      console.error("Audio error", err);
+    }
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
-      {isOpen && (
-        <div className="mb-3 w-80 border rounded-xl shadow-lg bg-white p-4">
-          <div className="flex justify-between items-center mb-3">
-            <h2 className="text-lg font-bold">Health Bot</h2>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="text-gray-400 hover:text-gray-600 text-xl leading-none"
-            >
-            </button>
-          </div>
+    <div className="max-w-md mx-auto my-10 border border-gray-200 rounded-2xl bg-white shadow-md flex flex-col h-[500px]">
+   
+      <div className="bg-blue-500 text-white p-4 rounded-t-2xl font-semibold">
+        AI Health Bot
+      </div>
 
-          <div className="h-64 overflow-y-auto border p-2 mb-3 rounded">
-            {messages.map((msg, index) => (
-              <div
-                key={index}
-                className={`mb-2 ${
-                  msg.sender === "user" ? "text-right" : "text-left"
-                }`}
-              >
-                <span
-                  className={`inline-block px-3 py-2 rounded ${
-                    msg.sender === "user"
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-200"
-                  }`}
-                >
-                  {msg.text}
-                </span>
-              </div>
-            ))}
-            {loading && <p className="text-sm text-gray-400">Typing...</p>}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {chat.map((msg, idx) => (
+          <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`p-3 rounded-xl text-sm max-w-[80%] ${msg.role === "user" ? "bg-blue-500 text-white rounded-tr-none" : "bg-gray-100 text-gray-800 rounded-tl-none"}`}>
+              {msg.text}
+            </div>
           </div>
+        ))}
+        {loading && <div className="text-gray-400 text-xs animate-pulse">Typing...</div>}
+      </div>
 
-          <div className="flex gap-2">
-            <input
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-              placeholder="Ask health question..."
-              className="flex-1 border px-3 py-2 rounded text-sm"
-            />
-            <button
-              onClick={sendMessage}
-              className="bg-blue-500 text-white px-4 rounded text-sm"
-            >
-              Send
-            </button>
-          </div>
-        </div>
-      )}
+      <div className="p-3 border-t flex gap-2 items-center">
+        <input
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSend()}
+          placeholder="Ask something..."
+          className="flex-1 border border-gray-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-blue-500"
+        />
 
-      <button
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="w-14 h-14 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl"
-        title="Health Bot"
-      >
-        💬
-      </button>
+        <button onClick={handleVoice} className="p-2 bg-gray-100 hover:bg-gray-200 rounded-xl">
+          speak
+        </button>
+
+        <button onClick={handleSend} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-xl text-sm">
+          Send
+        </button>
+
+      </div>
     </div>
   );
 };

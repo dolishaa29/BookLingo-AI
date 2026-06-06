@@ -22,6 +22,7 @@ app.use(express.static(path.join(__dirname, "public")));
 let booklingo = require("./config/dbconnection");
 
 app.use("/",require("./router/user"));
+app.use("/",require("./router/bot"));
 
 const PORT = process.env.PORT;
 
