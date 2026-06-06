@@ -19,7 +19,7 @@ app.use(cookieParser());
 
 app.use(express.static(path.join(__dirname, "public")));
 
-let health = require("./config/dbconnection");
+let booklingo = require("./config/dbconnection");
 
 app.use("/",require("./router/user"));
 
