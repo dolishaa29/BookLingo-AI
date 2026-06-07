@@ -1,6 +1,9 @@
 let jwt=require("jsonwebtoken");
 let rec=require("../models/user");
 let bct=require("bcryptjs");
+require("dotenv").config();
+const { OAuth2Client } = require("google-auth-library");
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 
 exports.register=async(req,res)=>{
