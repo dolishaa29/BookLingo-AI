@@ -19,9 +19,9 @@ exports.chat = async (req, res) => {
       });
     }
 
-    const { prompt } = req.body;
+    const { text } = req.body;
 
-    if (!prompt) {
+    if (!text) {
       return res.status(400).json({
         success: false,
         message: "Prompt is required",
@@ -32,7 +32,7 @@ exports.chat = async (req, res) => {
       model: "gemini-2.5-flash",
     });
 
-    const result = await model.generateContent(prompt);
+    const result = await model.generateContent(text);
 
     res.status(200).json({
       success: true,

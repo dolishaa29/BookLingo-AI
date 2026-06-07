@@ -20,15 +20,15 @@ const Bot = () => {
     setLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:1000/chat", 
-        { 
-            text 
+      const res = await axios.post("http://localhost:1000/chat",
+        {
+            text
         });
       setChat((prev) => [...prev, { text: res.data.text, role: "bot" }]);
-    } 
+    }
     catch (err) {
       setChat((prev) => [...prev, { text: "Error getting response.", role: "bot" }]);
-    } 
+    }
     finally {
       setLoading(false);
     }
@@ -36,11 +36,15 @@ const Bot = () => {
 
 
   const handleVoice = async () => {
+    const lastBotMsg = [...chat].reverse().find((m) => m.role === "bot")?.text;
+    const speakText = lastBotMsg 
+    if (!speakText?.trim()) return;
+
     try {
       const res = await sarvam.textToSpeech.convert({
         model: "bulbul:v3",
-        text: text,
-        target_language_code: "en-IN",
+        text: speakText,
+        target_language_code: "hi-IN",
         speaker: "shubh",
       });
 
@@ -55,7 +59,7 @@ const Bot = () => {
 
   return (
     <div className="max-w-md mx-auto my-10 border border-gray-200 rounded-2xl bg-white shadow-md flex flex-col h-[500px]">
-   
+
       <div className="bg-blue-500 text-white p-4 rounded-t-2xl font-semibold">
         AI Health Bot
       </div>
