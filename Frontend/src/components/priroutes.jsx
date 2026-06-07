@@ -4,14 +4,11 @@ import Cookies from "js-cookie";
 
 const priroutes = ({ children }) => {
   const token = Cookies.get("token");
-
   if (!token) {
     return <>
-     
     <Navigate to="/"/>
     </>
   }
-
   return children;
 };
 

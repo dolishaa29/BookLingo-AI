@@ -110,7 +110,6 @@ const Register = () => {
           />
         </div>
 
-        {/* Divider */}
         <div className="flex items-center gap-3 mb-4">
           <div className="flex-1 h-px bg-gray-200" />
           <span className="text-xs text-gray-400">or</span>
@@ -200,7 +199,7 @@ const Register = () => {
 
         <p className="text-sm text-gray-500 mt-5 text-center">
           Already have an account?{" "}
-          <Link to="/login" className="text-indigo-600 font-semibold hover:underline">
+          <Link to="/" className="text-indigo-600 font-semibold hover:underline">
             Sign in
           </Link>
         </p>
