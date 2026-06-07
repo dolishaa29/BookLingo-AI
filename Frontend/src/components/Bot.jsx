@@ -36,7 +36,7 @@ const Bot = () => {
 
 
   const handleVoice = async () => {
-    const lastBotMsg = [...chat].reverse().find((m) => m.role === "bot")?.text;
+    const lastBotMsg = [...chat].reverse().find((m) => m.role === "bot").text;
     const speakText = lastBotMsg 
     if (!speakText?.trim()) return;
 
