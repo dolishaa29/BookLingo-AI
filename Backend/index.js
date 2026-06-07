@@ -1,10 +1,19 @@
-let express = require("express");
-let path = require("path");
-let dotenv = require("dotenv");
-let cors = require("cors");
-let cookieParser = require("cookie-parser");
+import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
+import dotenv from "dotenv";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import "./config/dbconnection.js";
+import userRouter from "./router/user.js";
+import botRouter from "./router/bot.js";
+
 dotenv.config();
-let app = express();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
 
 app.use(cors({
   origin: "http://localhost:5173",
@@ -16,13 +25,10 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-
 app.use(express.static(path.join(__dirname, "public")));
 
-let booklingo = require("./config/dbconnection");
-
-app.use("/",require("./router/user"));
-app.use("/",require("./router/bot"));
+app.use("/", userRouter);
+app.use("/", botRouter);
 
 const PORT = process.env.PORT;
 

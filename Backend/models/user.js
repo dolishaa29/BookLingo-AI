@@ -1,11 +1,11 @@
-let mongo = require("mongoose");
+import mongoose from "mongoose";
 
-let usermodel = mongo.Schema({
-   email: { type: String },
-   password: { type: String },
-   name: { type: String },
-   contact: { type: Number },
-   address: { type: String },
+const userSchema = mongoose.Schema({
+  email: { type: String },
+  password: { type: String },
+  name: { type: String },
+  contact: { type: Number },
+  address: { type: String },
 }, { timestamps: true });
 
-module.exports = mongo.model('user', usermodel);
+export default mongoose.model("user", userSchema);

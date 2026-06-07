@@ -1,10 +1,10 @@
-let express=require("express");
-let router=express.Router();
-let usermodel=require("../models/user");
-const { register, login, googleLogin } = require("../service/user");
+import express from "express";
+import { register, login, googleLogin } from "../service/user.js";
 
-router.post("/register",register);
-router.post("/login",login);
-router.post("/googleLogin",googleLogin);
+const router = express.Router();
 
-module.exports=router;
+router.post("/register", register);
+router.post("/login", login);
+router.post("/googleLogin", googleLogin);
+
+export default router;
