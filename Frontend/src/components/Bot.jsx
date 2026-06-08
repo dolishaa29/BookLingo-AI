@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import axios from "axios";
 import { SarvamAIClient } from "sarvamai";
 
@@ -12,8 +12,7 @@ const Bot = () => {
   const [loading, setLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const fileRef = useRef(null);
-  const audioRef = useRef(null);
+  const [audio, setAudio] = useState(null);
 
   const handleSend = async () => {
     if (!text.trim()) return;
@@ -26,7 +25,7 @@ const Bot = () => {
     try {
       const res = await axios.post("http://localhost:1000/chat", { text });
       setChat((prev) => [...prev, { text: res.data.text, role: "bot" }]);
-    } catch (err) {
+    } catch {
       setChat((prev) => [...prev, { text: "Error getting response.", role: "bot" }]);
     } finally {
       setLoading(false);
@@ -35,6 +34,7 @@ const Bot = () => {
 
   const handleSpeak = async (speakText) => {
     if (!speakText?.trim()) return;
+
     try {
       const res = await sarvam.textToSpeech.convert({
         model: "bulbul:v3",
@@ -42,24 +42,23 @@ const Bot = () => {
         target_language_code: "hi-IN",
         speaker: "shubh",
       });
+
       const audioStr = res.audios?.[0];
+
       if (audioStr) {
-        const audio = new Audio(`data:audio/wav;base64,${audioStr}`);
-        audioRef.current = audio;
+        const newAudio = new Audio(`data:audio/wav;base64,${audioStr}`);
+        setAudio(newAudio);
         setIsSpeaking(true);
-        audio.play();
-        audio.onended = () => setIsSpeaking(false);
+        newAudio.play();
+        newAudio.onended = () => setIsSpeaking(false);
       }
-    } catch (err) {
-      console.error("Audio error", err);
-    }
+    } catch {}
   };
 
   const handleStop = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
     }
     setIsSpeaking(false);
   };
@@ -95,15 +94,13 @@ const Bot = () => {
         ...prev,
         { text: err.response?.data?.message || "Failed to parse PDF.", role: "bot" },
       ]);
-    } finally 
-    {
+    } finally {
       setPdfLoading(false);
     }
   };
 
   return (
     <div className="max-w-md mx-auto my-10 border border-gray-200 rounded-2xl bg-white shadow-md flex flex-col h-[500px]">
-
       <div className="bg-blue-500 text-white p-4 rounded-t-2xl font-semibold">
         AI Bot
       </div>
@@ -124,23 +121,20 @@ const Bot = () => {
       </div>
 
       <div className="p-3 border-t flex gap-2 items-center">
-      
         <input
-          ref={fileRef}
+          id="pdfUpload"
           type="file"
           accept="application/pdf"
           onChange={handlePdf}
           className="hidden"
         />
 
-        <button
-          onClick={() => fileRef.current.click()}
-          disabled={pdfLoading}
-          title="Upload PDF"
-          className="p-2 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded-xl text-sm"
+        <label
+          htmlFor="pdfUpload"
+          className="p-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm cursor-pointer"
         >
           📄
-        </button>
+        </label>
 
         <input
           type="text"
