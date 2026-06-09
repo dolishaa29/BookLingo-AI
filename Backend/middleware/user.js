@@ -10,7 +10,7 @@ async function auth(req, res, next) {
       const data = jwt.verify(token, process.env.JWT_SECRET);
       console.log("data in auth middleware:", data);
       
-      let user = await usermodel.findOne({ email: data.token });
+      let user = await usermodel.findOne({ email: data.email });
       
       if (!user) return res.status(403).json({ msg: "user not found" });
       else {

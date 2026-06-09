@@ -41,7 +41,7 @@ export const login = async (req, res) => {
     if (!ismatch) {
       return res.status(400).json({ message: "Invalid password" });
     }
-    let token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1d" });
+    let token = jwt.sign({ email: user.email }, process.env.JWT_SECRET, { expiresIn: "1d" });
     res.status(200).json({ message: "User logged in successfully", token });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -74,7 +74,7 @@ export const googleLogin = async (req, res) => {
       await user.save();
     }
 
-    const token = jwt.sign({ token: user.email }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    const token = jwt.sign({ email: user.email }, process.env.JWT_SECRET, { expiresIn: "1d" });
 
     res.cookie("token", token, { httpOnly: true, secure: true, sameSite: "none" });
 
