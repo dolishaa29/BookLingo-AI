@@ -1,19 +1,35 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { SarvamAIClient } from "sarvamai";
-import { Send, Paperclip, Volume2, VolumeX, Sparkles, FileText, User, BookOpen } from "lucide-react";
+import { Send, Paperclip, Volume2, VolumeX, Sparkles, FileText, User, BookOpen, Download } from "lucide-react";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:1000";
 
 const sarvam = new SarvamAIClient({
   apiSubscriptionKey: import.meta.env.VITE_SARVAM_API_KEY,
 });
 
-const Bot = () => {
+const Bot = ({ initialChat, onChatCreated }) => {
   const [text, setText] = useState("");
   const [chat, setChat] = useState([]);
+  const [chatId, setChatId] = useState(null);
+  const [chatTitle, setChatTitle] = useState("");
   const [loading, setLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [audio, setAudio] = useState(null);
+
+  useEffect(() => {
+    if (initialChat) {
+      setChat(initialChat.messages || []);
+      setChatId(initialChat._id);
+      setChatTitle(initialChat.title || "");
+    } else {
+      setChat([]);
+      setChatId(null);
+      setChatTitle("");
+    }
+  }, [initialChat]);
 
   const handleSend = async () => {
     if (!text.trim()) return;
@@ -22,7 +38,7 @@ const Bot = () => {
     setText("");
     setLoading(true);
     try {
-      const res = await axios.post("http://localhost:1000/chat", { text });
+      const res = await axios.post(`${API}/chat`, { text, chatId }, { withCredentials: true });
       setChat((prev) => [...prev, { text: res.data.text, role: "bot" }]);
     } catch {
       setChat((prev) => [...prev, { text: "Error getting response.", role: "bot" }]);
@@ -61,6 +77,16 @@ const Bot = () => {
     handleSpeak(lastBotMsg);
   };
 
+  const handleDownload = (summaryText, filename) => {
+    const blob = new Blob([summaryText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename ? filename.replace(/\.pdf$/i, "_summary.txt") : "summary.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handlePdf = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -69,14 +95,20 @@ const Bot = () => {
     setPdfLoading(true);
     const formData = new FormData();
     formData.append("pdf", file);
-    formData.append("prompt", "Summarize the main points of this document concisely.");
+    formData.append("prompt", "Read this document carefully and write a clean, well-structured summary in plain paragraphs. Extract only the most important points, key ideas, and core findings. Do not use bullet points, headers, or formatting symbols. Write in clear, fluent English as a single cohesive summary that a reader can understand without having read the original document.");
     try {
-      const res = await axios.post("http://localhost:1000/parse-pdf", formData, {
+      const res = await axios.post(`${API}/parse-pdf`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
+        withCredentials: true,
       });
       const summary = res.data.result;
-      setChat((prev) => [...prev, { text: summary, role: "bot" }]);
+      const newChatId = res.data.chatId;
+      const title = res.data.title || file.name;
+      setChatId(newChatId);
+      setChatTitle(title);
+      setChat((prev) => [...prev, { text: summary, role: "bot", isSummary: true, summaryTitle: title }]);
       handleSpeak(summary);
+      if (onChatCreated) onChatCreated({ _id: newChatId, title });
     } catch (err) {
       setChat((prev) => [...prev, { text: err.response?.data?.message || "Failed to parse PDF.", role: "bot" }]);
     } finally {
@@ -92,7 +124,7 @@ const Bot = () => {
           <Sparkles className="w-4 h-4 text-amber-300" />
         </div>
         <div>
-          <p className="text-white font-semibold text-sm">AI Assistant</p>
+          <p className="text-white font-semibold text-sm">{chatTitle || "AI Assistant"}</p>
           <p className="text-amber-300/70 text-xs">Ask anything about your books</p>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
@@ -146,12 +178,23 @@ const Bot = () => {
                 </div>
               </div>
             ) : (
-              <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed max-w-[72%] ${
-                msg.role === "user"
-                  ? "rounded-tr-sm bg-amber-500/80 border border-amber-400/30 text-white"
-                  : "rounded-tl-sm bg-white/10 backdrop-blur-sm border border-white/15 text-white/90"
-              }`}>
-                {msg.text}
+              <div className={`flex flex-col gap-1.5 max-w-[72%] ${msg.role === "user" ? "items-end" : "items-start"}`}>
+                <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                  msg.role === "user"
+                    ? "rounded-tr-sm bg-amber-500/80 border border-amber-400/30 text-white"
+                    : "rounded-tl-sm bg-white/10 backdrop-blur-sm border border-white/15 text-white/90"
+                }`}>
+                  {msg.text}
+                </div>
+                {msg.isSummary && (
+                  <button
+                    onClick={() => handleDownload(msg.text, msg.summaryTitle)}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-400/30 border border-amber-400/25 text-amber-300 text-xs transition-all"
+                  >
+                    <Download className="w-3 h-3" />
+                    Download Summary
+                  </button>
+                )}
               </div>
             )}
 
@@ -177,7 +220,6 @@ const Bot = () => {
         )}
       </div>
 
-      {/* Input */}
       <div className="px-4 pb-4 pt-2">
         <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl px-3 py-2 focus-within:border-amber-400/40 focus-within:ring-2 focus-within:ring-amber-400/10 transition-all">
 
