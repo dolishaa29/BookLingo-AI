@@ -1,10 +1,10 @@
 import React from "react";
-import { Send, Paperclip, Volume2, Play, Pause, Square } from "lucide-react";
+import { Send, Paperclip, Volume2, Pause, Play, Square } from "lucide-react";
 import LanguageDropdown from "./LanguageDropdown";
 
 const ChatInput = ({
   text, onTextChange, onSend, onPdf, loading,
-  audioState, onVoice, onPause, onResume, onStop, onStart, audioList,
+  audioState, onVoice, onPause, onResume, onStop,
   selectedLang, onLangSelect,
 }) => (
   <div className="px-4 pb-4 pt-2">
@@ -58,16 +58,6 @@ const ChatInput = ({
             <Square className="w-4 h-4" />
           </button>
         </>
-      )}
-
-      {audioState === "stopped" && (
-        <button
-          onClick={() => onStart(audioList)}
-          className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-400/10 transition-all"
-          title="Start"
-        >
-          <Play className="w-4 h-4" />
-        </button>
       )}
 
       <button

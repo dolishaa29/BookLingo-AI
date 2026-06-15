@@ -11,9 +11,10 @@ const messageSchema = new mongoose.Schema(
 
 const chatSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
-    title: { type: String, required: true },
+    user:   { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
+    title:  { type: String, required: true },
     summary: { type: String },
+    pdfUrl: { type: String },
     messages: [messageSchema],
   },
   { timestamps: true }

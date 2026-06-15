@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { SarvamAIClient } from "sarvamai";
 import ChatHeader from "./bot/ChatHeader";
@@ -22,9 +22,10 @@ const Bot = ({ initialChat, onChatCreated, voiceSettings = { pace: 1.0, pitch: 0
   const [pdfLoading, setPdfLoading] = useState(false);
   // audioState: "idle" | "loading" | "playing" | "paused" | "stopped"
   const [audioState, setAudioState] = useState("idle");
-  const [audio, setAudio] = useState(null);
   const [audioList, setAudioList] = useState([]);
   const [selectedLang, setSelectedLang] = useState("hi-IN");
+  const audioCtxRef = useRef(null);
+  const sourceRef = useRef(null);
 
   useEffect(() => {
     if (initialChat) {
@@ -112,30 +113,78 @@ const Bot = ({ initialChat, onChatCreated, voiceSettings = { pace: 1.0, pitch: 0
     return chunks.filter(Boolean);
   };
 
-  const killAudio = (a) => {
-    if (!a) return;
-    a.onended = null;
-    a.pause();
-    a.currentTime = 0;
+  const getAudioCtx = () => {
+    if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+      audioCtxRef.current = new AudioContext();
+    }
+    return audioCtxRef.current;
   };
 
+  const stopSource = () => {
+    if (sourceRef.current) {
+      try { sourceRef.current.onended = null; sourceRef.current.stop(); } catch {}
+      sourceRef.current = null;
+    }
+  };
+
+  // bulbul:v3 does not support pitch/loudness — apply them client-side via Web Audio API
   const playChain = (list, idx, session) => {
     if (session !== _audioSession || idx >= list.length) {
       if (session === _audioSession) setAudioState("idle");
       return;
     }
-    const a = new Audio(`data:audio/wav;base64,${list[idx]}`);
-    setAudio(a);
-    setAudioState("playing");
-    a.play();
-    a.onended = () => playChain(list, idx + 1, session);
+
+    const ctx = getAudioCtx();
+    const binary = atob(list[idx]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+    const onDecodeSuccess = (buffer) => {
+      if (session !== _audioSession) return;
+      stopSource();
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.detune.value = voiceSettings.pitch * 100;
+
+      const gain = ctx.createGain();
+      gain.gain.value = Math.max(0, voiceSettings.loudness);
+
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      sourceRef.current = source;
+
+      const startSource = () => {
+        setAudioState("playing");
+        source.start(0);
+        source.onended = () => {
+          if (session === _audioSession) playChain(list, idx + 1, session);
+        };
+      };
+
+      // AudioContext may start suspended due to browser autoplay policy
+      if (ctx.state === "suspended") {
+        ctx.resume().then(startSource).catch(() => {
+          if (session === _audioSession) setAudioState("idle");
+        });
+      } else {
+        startSource();
+      }
+    };
+
+    const onDecodeError = () => {
+      // Skip the failed chunk and continue
+      if (session === _audioSession) playChain(list, idx + 1, session);
+    };
+
+    ctx.decodeAudioData(bytes.buffer.slice(0), onDecodeSuccess, onDecodeError);
   };
 
   const handleSpeak = async (speakText) => {
     if (!speakText?.trim()) return;
     _audioSession++;
     const session = _audioSession;
-    setAudio((prev) => { killAudio(prev); return null; });
+    stopSource();
     setAudioList([]);
     setAudioState("loading");
     try {
@@ -149,8 +198,6 @@ const Bot = ({ initialChat, onChatCreated, voiceSettings = { pace: 1.0, pitch: 0
           target_language_code: selectedLang,
           speaker: "shubh",
           pace: voiceSettings.pace,
-          pitch: voiceSettings.pitch,
-          loudness: voiceSettings.loudness,
         });
         if (res.audios?.[0]) list.push(res.audios[0]);
       }
@@ -162,16 +209,12 @@ const Bot = ({ initialChat, onChatCreated, voiceSettings = { pace: 1.0, pitch: 0
     }
   };
 
-  const handlePause  = () => { if (audio) audio.pause(); setAudioState("paused"); };
-  const handleResume = () => { if (audio) audio.play();  setAudioState("playing"); };
+  const handlePause  = () => { audioCtxRef.current?.suspend(); setAudioState("paused"); };
+  const handleResume = () => { audioCtxRef.current?.resume(); setAudioState("playing"); };
   const handleStop   = () => {
     _audioSession++;
-    setAudio((prev) => { killAudio(prev); return null; });
-    setAudioState("stopped");
-  };
-  const handleStart  = (list) => {
-    _audioSession++;
-    playChain(list, 0, _audioSession);
+    stopSource();
+    setAudioState("idle");
   };
   const handleVoice  = () => {
     const lastBotMsg = [...chat].reverse().find((m) => m.role === "bot")?.text;
@@ -201,8 +244,6 @@ const Bot = ({ initialChat, onChatCreated, voiceSettings = { pace: 1.0, pitch: 0
         onPause={handlePause}
         onResume={handleResume}
         onStop={handleStop}
-        onStart={handleStart}
-        audioList={audioList}
         selectedLang={selectedLang}
         onLangSelect={setSelectedLang}
       />

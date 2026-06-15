@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import Chat from "../models/chat.js";
+import { uploadBuffer } from "../config/cloudinary.js";
 dotenv.config();
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -76,17 +77,30 @@ export const parsePdf = async (req, res) => {
 
     const summary = response.text;
 
+    // Upload PDF to Cloudinary (non-blocking — failure doesn't break the flow)
+    let pdfUrl;
+    try {
+      const uploaded = await uploadBuffer(req.file.buffer, {
+        public_id: `${req.user._id}_${Date.now()}`,
+        use_filename: false,
+      });
+      pdfUrl = uploaded.secure_url;
+    } catch (uploadErr) {
+      console.error("Cloudinary upload failed:", uploadErr.message);
+    }
+
     const newChat = await Chat.create({
       user: req.user._id,
       title,
       summary,
+      pdfUrl,
       messages: [
         { role: "user", text: title, isPdf: true },
         { role: "bot", text: summary },
       ],
     });
 
-    res.status(200).json({ success: true, result: summary, chatId: newChat._id, title });
+    res.status(200).json({ success: true, result: summary, chatId: newChat._id, title, pdfUrl });
   } catch (error) {
     console.error("Gemini PDF Error:", error);
     res.status(500).json({ success: false, message: error.message });
