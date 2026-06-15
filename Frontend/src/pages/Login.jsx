@@ -30,7 +30,7 @@ const Login = () => {
       const response = await axios.post(
         import.meta.env.VITE_API_URL + "/login",
         formData,
-        { headers: { "Content-Type": "application/json" } }
+        { headers: { "Content-Type": "application/json" }, withCredentials: true }
       )
 
       if (response.status === 200 && response.data.token) {

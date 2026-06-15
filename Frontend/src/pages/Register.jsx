@@ -82,7 +82,8 @@ const Register = () => {
     try {
       const res = await axios.post(
         import.meta.env.VITE_API_URL + "/googleLogin",
-        { credential: credentialResponse.credential }
+        { credential: credentialResponse.credential },
+        { withCredentials: true }
       );
       if (res.data.success && res.data.token) {
         Cookies.set("token", res.data.token, { expires: 1 });
