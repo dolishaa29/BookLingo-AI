@@ -139,11 +139,6 @@ const Login = () => {
             />
           </div>
 
-          <div className="flex justify-end">
-            <Link to="/forgot-password" className="text-xs font-medium text-amber-300 hover:text-amber-200 transition-colors">
-              Forgot password?
-            </Link>
-          </div>
 
           <button
             type="submit"
