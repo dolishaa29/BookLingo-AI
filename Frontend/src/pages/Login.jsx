@@ -4,10 +4,14 @@ import Cookies from "js-cookie"
 import { useNavigate, Link } from "react-router-dom"
 import { GoogleLogin } from "@react-oauth/google"
 import { Mail, Lock, Loader2, AlertCircle, BookOpen } from "lucide-react"
-import bgImage from "../assets/Gemini_Generated_Image_u7toufu7toufu7to.png"
+import lightBg from "../assets/Gemini_Generated_Image_u7toufu7toufu7to.png"
+import darkBg from "../assets/dark.png"
+import { useTheme } from "../context/ThemeContext"
+import ThemeToggle from "../components/ThemeToggle"
 
 const Login = () => {
   const navigate = useNavigate()
+  const { isDark } = useTheme()
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -62,13 +66,16 @@ const Login = () => {
     <div
       className="min-h-screen flex items-center justify-center px-4 py-12 antialiased relative"
       style={{
-        backgroundImage: `url(${bgImage})`,
+        backgroundImage: `url(${isDark ? darkBg : lightBg})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
       }}
     >
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
 
       <div className="relative z-10 w-full max-w-md bg-white/15 backdrop-blur-xl border border-white/25 rounded-2xl shadow-[0_8px_40px_rgb(0,0,0,0.35)] p-8 sm:p-10 transition-all">
 

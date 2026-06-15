@@ -1,26 +1,33 @@
 import { useState, useEffect, useCallback } from 'react'
-import { BookOpen, MessageSquare, FileText, LogOut, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { BookOpen, MessageSquare, FileText, LogOut, ChevronLeft, ChevronRight, Search, Settings } from 'lucide-react'
 import Cookies from 'js-cookie'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import Bot from '../components/Bot'
-import bgImage from '../assets/Gemini_Generated_Image_u7toufu7toufu7to.png'
+import VoiceSettings, { DEFAULT_VOICE_SETTINGS } from '../components/bot/VoiceSettings'
+import lightBg from '../assets/Gemini_Generated_Image_u7toufu7toufu7to.png'
+import darkBg from '../assets/dark.png'
+import { useTheme } from '../context/ThemeContext'
+import ThemeToggle from '../components/ThemeToggle'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:1000'
 
 const navItems = [
-  { icon: MessageSquare, label: 'AI Chat',  id: 'chat'  },
-  { icon: FileText,      label: 'My Books', id: 'books' },
+  { icon: MessageSquare, label: 'AI Chat',   id: 'chat'     },
+  { icon: FileText,      label: 'My Books',  id: 'books'    },
+  { icon: Settings,      label: 'Settings',  id: 'settings' },
 ]
 
 const Dashboard = () => {
-  const [collapsed, setCollapsed]     = useState(true)
-  const [active, setActive]           = useState('chat')
+  const [collapsed, setCollapsed]       = useState(true)
+  const [active, setActive]             = useState('chat')
   const [selectedChat, setSelectedChat] = useState(null)
-  const [books, setBooks]             = useState([])
+  const [books, setBooks]               = useState([])
   const [booksLoading, setBooksLoading] = useState(false)
-  const [search, setSearch]           = useState('')
-  const navigate                      = useNavigate()
+  const [search, setSearch]             = useState('')
+  const [voiceSettings, setVoiceSettings] = useState(DEFAULT_VOICE_SETTINGS)
+  const navigate                        = useNavigate()
+  const { isDark }                      = useTheme()
 
   const fetchBooks = useCallback(async () => {
     setBooksLoading(true)
@@ -63,7 +70,7 @@ const Dashboard = () => {
     <div
       className="flex h-screen overflow-hidden relative"
       style={{
-        backgroundImage: `url(${bgImage})`,
+        backgroundImage: `url(${isDark ? darkBg : lightBg})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
@@ -102,7 +109,15 @@ const Dashboard = () => {
           ))}
         </nav>
 
-        <div className="px-2 pb-4">
+        <div className="px-2 pb-4 flex flex-col gap-1">
+          <div className={`flex items-center gap-3 px-3 py-2 ${collapsed ? 'justify-center' : ''}`}>
+            <ThemeToggle />
+            {!collapsed && (
+              <span className="text-white/40 text-sm font-medium">
+                {isDark ? 'Dark mode' : 'Light mode'}
+              </span>
+            )}
+          </div>
           <button
             onClick={handleLogout}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/40 hover:text-red-300 hover:bg-red-400/10 transition-all duration-200 ${collapsed ? 'justify-center' : ''}`}
@@ -137,7 +152,7 @@ const Dashboard = () => {
         <main className="flex-1 overflow-hidden p-4">
           {active === 'chat' && (
             <div className="h-full rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-[0_8px_40px_rgb(0,0,0,0.35)] overflow-hidden">
-              <Bot initialChat={selectedChat} onChatCreated={handleChatCreated} />
+              <Bot initialChat={selectedChat} onChatCreated={handleChatCreated} voiceSettings={voiceSettings} />
             </div>
           )}
 
@@ -202,6 +217,9 @@ const Dashboard = () => {
                 )}
               </div>
             </div>
+          )}
+          {active === 'settings' && (
+            <VoiceSettings settings={voiceSettings} onChange={setVoiceSettings} />
           )}
         </main>
       </div>
